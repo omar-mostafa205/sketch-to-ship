@@ -76,10 +76,13 @@ markdown; engines are one `case` arm in
   intent and plans visually mid-flight; here the visual artifact comes first —
   the sketch *is* the requirements doc, and the five reading conventions
   ([`docs/wireframes.md`](wireframes.md)) make it a surprisingly precise one.
-- **Smaller and legible over featureful.** No babysitting of open PRs, no
-  overnight loops, no multi-project orchestrator — those are excellent ideas
-  (see his *goodnight-have-fun* and *first-mate*) that belong above this
-  layer, driving `ship` as a primitive, e.g. `ship … --auto --pr` in a loop.
+- **Smaller and legible over featureful.** No PR babysitting, no overnight
+  loops, no multi-project orchestrator *inside* `ship` — those live above this
+  layer, driving `ship … --auto --pr` as a primitive. The difference from a
+  rewrite: when Kun's actual tools are installed, `ship` composes with them —
+  treehouse pools its worktrees, lavish hosts its plan gate, no-mistakes can
+  replace its back half, gnhf and firstmate can drive it.
+  [docs/integrations.md](integrations.md) has the verified recipes.
 - **The whole pipeline is seven files you can read** — an orchestrator and six
   prompts. That's the point: fork it, reword a stage, add `45-security.md`.
   The pipeline is prose, and prose is programmable.

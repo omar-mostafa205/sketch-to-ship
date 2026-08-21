@@ -35,6 +35,9 @@ A single self-contained HTML page (no external resources; must render from
   question: the options, your **recommended option visually highlighted**, and
   a one-line rationale, (d) the acceptance criteria as a checklist.
 - Static page, no build step. Tiny inline JS for tabs/toggles is fine.
+- Self-contained or same-directory relative assets ONLY — never root-absolute
+  paths. (The gate may serve this file through the lavish-axi editor, and it
+  must also render from a bare `file://` open.)
 
 ### 3. `{{RUN_DIR}}/questions.md`
 The open questions from the spec, refined — each with its options and a

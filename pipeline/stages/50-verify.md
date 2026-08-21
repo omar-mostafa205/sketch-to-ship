@@ -19,8 +19,9 @@ concluding it looks right does not count. Unit tests alone do not count.
 2. For **each acceptance criterion**, drive the app into the state the
    criterion describes and capture evidence:
    - UI criteria → a screenshot: `{{RUN_DIR}}/evidence/acNN-<slug>.png`
-     (use the app's screenshot helper or headless Chrome; seed state through
-     documented hooks, never by hand-editing the DOM).
+     (use the app's screenshot helper, headless Chrome, or an installed
+     browser AXI such as chrome-devtools-axi; seed state through documented
+     hooks, never by hand-editing the DOM).
    - Non-visual criteria → a transcript: `{{RUN_DIR}}/evidence/acNN-<slug>.txt`
      showing the commands and their output.
 3. A criterion fails? Fix the code, commit as `fix(verify): <what>`, and

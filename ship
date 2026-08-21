@@ -40,8 +40,12 @@ Options:
   --agent <name>     claude | codex | opencode | custom  (default: \$S2S_AGENT or claude)
   --base <branch>    Branch to build from (default: the current branch)
   --auto             Skip the plan gate; adopt the recommended answers
+  --gate <ui>        Plan-gate viewer: open (default) | lavish — review and
+                     annotate plan.html in the lavish-axi editor (needs npx)
+  --validate <how>   builtin (default: stages 40-60) | no-mistakes — hand the
+                     built branch to a no-mistakes gate ('no-mistakes init' once)
   --pr               Push the branch and open a GitHub PR when done (needs gh)
-  --rm-worktree      Remove the isolated worktree after a successful run
+  --rm-worktree      Remove/return the isolated worktree after a successful run
   -h, --help         This help
 
 Environment:
@@ -49,15 +53,19 @@ Environment:
   S2S_AGENT_FLAGS    Extra flags for the agent CLI (e.g. "--model opus")
   S2S_AGENT_CMD      Custom adapter command; receives the prompt on stdin and
                      runs with cwd = the isolated worktree
+  S2S_WORKTREE       auto (default: lease from the treehouse pool when the
+                     treehouse CLI is installed) | git (always plain worktrees)
 
 Examples:
   ship sketches/settings.png "settings page with theme toggle and data export"
   ship napkin.jpg "onboarding flow" --app web --auto --pr
+  ship sketch.png "billing page" --gate lavish --validate no-mistakes
 EOF
 }
 
 # ── args ────────────────────────────────────────────────────────────────────
 AGENT="${S2S_AGENT:-claude}"; AUTO=0; MAKE_PR=0; BASE_BRANCH=""; APP_SUBDIR="."; RM_WORKTREE=0
+GATE="open"; VALIDATE="builtin"
 POS_1=""; POS_2=""; POS_N=0
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -65,6 +73,8 @@ while [ $# -gt 0 ]; do
     --agent)       AGENT="${2:?--agent needs a value}"; shift 2;;
     --base)        BASE_BRANCH="${2:?--base needs a value}"; shift 2;;
     --auto)        AUTO=1; shift;;
+    --gate)        GATE="${2:?--gate needs a value}"; shift 2;;
+    --validate)    VALIDATE="${2:?--validate needs a value}"; shift 2;;
     --pr)          MAKE_PR=1; shift;;
     --rm-worktree) RM_WORKTREE=1; shift;;
     -h|--help)     usage; exit 0;;
@@ -80,6 +90,9 @@ done
 WIREFRAME_IN="$POS_1"; INTENT="$POS_2"
 [ -f "$WIREFRAME_IN" ] || die "wireframe not found: $WIREFRAME_IN"
 WIREFRAME_IN="$(cd "$(dirname "$WIREFRAME_IN")" && pwd)/$(basename "$WIREFRAME_IN")"
+
+case "$GATE" in open|lavish) ;; *) die "--gate must be 'open' or 'lavish'";; esac
+case "$VALIDATE" in builtin|no-mistakes) ;; *) die "--validate must be 'builtin' or 'no-mistakes'";; esac
 
 REPO_ROOT="$(git rev-parse --show-toplevel 2>/dev/null)" || die "run ship from inside the git repo of your app"
 [ -n "$BASE_BRANCH" ] || BASE_BRANCH="$(git -C "$REPO_ROOT" symbolic-ref --short HEAD 2>/dev/null || echo main)"
@@ -102,14 +115,52 @@ if ! grep -qs '^\.runs/$' "$REPO_ROOT/.gitignore"; then
 fi
 
 # ── isolated worktree (parallel-safe: your checkout stays untouched) ────────
+# Prefers a pooled worktree from Kun Chen's treehouse when its CLI is
+# installed (instant reuse, deps/build caches intact); plain git worktrees
+# otherwise. Force plain with S2S_WORKTREE=git.
 BRANCH="sketch/$SLUG"
 n=2
 while git -C "$REPO_ROOT" show-ref --verify --quiet "refs/heads/$BRANCH"; do
   BRANCH="sketch/$SLUG-$n"; n=$((n + 1))
 done
-git -C "$REPO_ROOT" worktree add "$RUN_DIR/worktree" -b "$BRANCH" "$BASE_BRANCH" >/dev/null 2>&1 \
-  || die "could not create worktree from '$BASE_BRANCH' (commit something first?)"
-WT="$RUN_DIR/worktree"
+WT_MODE="git"
+if [ "${S2S_WORKTREE:-auto}" != "git" ] && command -v treehouse >/dev/null 2>&1; then
+  TH_FLAGS=""
+  git -C "$REPO_ROOT" remote get-url origin >/dev/null 2>&1 || TH_FLAGS="--no-fetch"
+  if WT="$(cd "$REPO_ROOT" && treehouse get --lease --lease-holder "sketch-to-ship/$RUN_ID" $TH_FLAGS 2>"$RUN_DIR/logs/treehouse.log")" \
+     && [ -n "$WT" ] && [ -d "$WT" ]; then
+    git -C "$WT" checkout -q -b "$BRANCH" "$BASE_BRANCH" \
+      || die "could not start branch '$BRANCH' in treehouse worktree $WT"
+    WT_MODE="treehouse"
+    printf '%s\n' "$WT" > "$RUN_DIR/worktree.path"
+  else
+    warn "treehouse lease failed (see $RUN_DIR/logs/treehouse.log) — using a plain git worktree"
+  fi
+fi
+if [ "$WT_MODE" = "git" ]; then
+  git -C "$REPO_ROOT" worktree add "$RUN_DIR/worktree" -b "$BRANCH" "$BASE_BRANCH" >/dev/null 2>&1 \
+    || die "could not create worktree from '$BASE_BRANCH' (commit something first?)"
+  WT="$RUN_DIR/worktree"
+fi
+
+worktree_epilogue() {
+  if [ "$RM_WORKTREE" = 1 ]; then
+    if [ "$WT_MODE" = "treehouse" ]; then
+      treehouse return "$WT" >/dev/null 2>&1 \
+        && say "worktree returned to the treehouse pool (branch $BRANCH kept)" \
+        || warn "treehouse return failed — release it later: treehouse return $WT"
+    else
+      git -C "$REPO_ROOT" worktree remove --force "$WT"
+      say "worktree removed (branch $BRANCH kept)"
+    fi
+  else
+    if [ "$WT_MODE" = "treehouse" ]; then
+      say "worktree leased at $WT   (release later: treehouse return $WT)"
+    else
+      say "worktree kept at $WT   (remove later: git worktree remove $WT)"
+    fi
+  fi
+}
 APP_DIR="$WT"
 [ "$APP_SUBDIR" = "." ] || { APP_DIR="$WT/$APP_SUBDIR"; [ -d "$APP_DIR" ] || die "--app subdir not found: $APP_SUBDIR"; }
 
@@ -157,10 +208,17 @@ if [ "$AUTO" = 1 ] || [ ! -t 0 ]; then
     cat "$RUN_DIR/decisions.default.md"; } > "$RUN_DIR/decisions.md"
   say "plan gate: auto-adopted recommended answers → decisions.md"
 else
-  if [ -f "$RUN_DIR/plan.html" ] && command -v open >/dev/null 2>&1; then
-    open "$RUN_DIR/plan.html" || true
-  elif [ -f "$RUN_DIR/plan.html" ] && command -v xdg-open >/dev/null 2>&1; then
-    xdg-open "$RUN_DIR/plan.html" >/dev/null 2>&1 || true
+  if [ -f "$RUN_DIR/plan.html" ]; then
+    if [ "$GATE" = "lavish" ] && command -v npx >/dev/null 2>&1; then
+      # lavish-axi: review + annotate the plan in Kun Chen's lavish editor.
+      # (Annotations feed agent sessions; ship still takes decisions below.)
+      (npx -y lavish-axi "$RUN_DIR/plan.html" >/dev/null 2>&1 &)
+      say "plan.html is opening in the lavish editor — annotate there, decide here"
+    elif command -v open >/dev/null 2>&1; then
+      open "$RUN_DIR/plan.html" || true
+    elif command -v xdg-open >/dev/null 2>&1; then
+      xdg-open "$RUN_DIR/plan.html" >/dev/null 2>&1 || true
+    fi
   fi
   echo; cat "$RUN_DIR/questions.md"; echo
   printf '%s' "${bold}plan gate${rst} — [a]ccept recommended answers / [e]dit them / [q]uit: "
@@ -175,6 +233,26 @@ fi
 
 stage 30-build.md
 need "$RUN_DIR/build-notes.md"
+
+# Optional handoff: let a no-mistakes gate (review → test → docs → lint →
+# push → PR, in its own disposable worktree) validate the branch instead of
+# the builtin stages 40-60.
+if [ "$VALIDATE" = "no-mistakes" ]; then
+  git -C "$WT" remote get-url no-mistakes >/dev/null 2>&1 \
+    || die "--validate no-mistakes: no 'no-mistakes' remote here — run 'no-mistakes init' in this repo once"
+  if [ -n "$(git -C "$WT" status --porcelain)" ]; then
+    git -C "$WT" add -A
+    git -C "$WT" commit -q -m "chore(ship): finalize before no-mistakes gate"
+  fi
+  git -C "$WT" push no-mistakes "$BRANCH"
+  echo
+  say "${grn}branch handed to the no-mistakes gate.${rst}  $RUN_ID"
+  say "  spec       $RUN_DIR/spec.md"
+  say "  decisions  $RUN_DIR/decisions.md"
+  say "  branch     $BRANCH  → no-mistakes pipeline (follow with: no-mistakes)"
+  worktree_epilogue
+  exit 0
+fi
 
 stage 40-review.md
 need "$RUN_DIR/review.md"
@@ -220,9 +298,4 @@ say "  branch    $BRANCH"
 if [ "$MAKE_PR" != 1 ]; then
   say "next: read the evidence, then:  git push -u origin $BRANCH && (cd $WT && gh pr create --title \"$TITLE\" --body-file $RUN_DIR/pr.final.md)"
 fi
-if [ "$RM_WORKTREE" = 1 ]; then
-  git -C "$REPO_ROOT" worktree remove --force "$WT"
-  say "worktree removed (branch $BRANCH kept)"
-else
-  say "worktree kept at $WT   (remove later: git worktree remove $WT)"
-fi
+worktree_epilogue

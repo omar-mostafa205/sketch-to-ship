@@ -58,6 +58,8 @@ What happens next:
 
 Useful flags: `--auto` (adopt recommended answers; unattended run) · `--pr`
 (push + open the PR) · `--app <subdir>` (monorepos) · `--agent codex` ·
+`--gate lavish` (annotate the plan in the lavish editor) · `--validate
+no-mistakes` (gate the branch through a no-mistakes pipeline) ·
 `--base <branch>` · `--rm-worktree`. Full details: `ship --help`.
 
 Try it on the bundled demo app without touching your own code:
@@ -142,16 +144,25 @@ one review finding fixed in place → 5 screenshot-verified acceptance criteria
 with the full flight record. The walkthrough README annotates what each
 convention on the sketch produced downstream.
 
-## Lineage
+## Works with the original stack
 
-The workflow distilled here — human time at the edges, visual planning,
-fresh-context adversarial review, evidence-backed PRs, worktree isolation,
-agent-ergonomic tooling — comes from studying
+The workflow distilled here comes from studying
 [Kun Chen](https://github.com/kunchenguid)'s agentic engineering workflow and
-his open-source tools (*lavish*, *no-mistakes*, *treehouse*, *AXI*).
-[docs/lineage.md](docs/lineage.md) maps each idea to where it lives in this
-repo, and where this repo deliberately diverges. If this pipeline interests
-you, his tools are the industrial-strength versions of these ideas.
+his open-source tools — and `ship` composes with those tools directly when
+they're installed ([full recipes](docs/integrations.md)):
+
+| Tool | Composition |
+|---|---|
+| [treehouse](https://github.com/kunchenguid/treehouse) | auto-detected: worktrees lease from the pool (`get --lease` → `return`) instead of `git worktree add` — **verified against v2.2.1** |
+| [lavish](https://github.com/kunchenguid/lavish-axi) | `--gate lavish` reviews/annotates `plan.html` in the lavish editor; the skill uses lavish `poll` so annotations *are* the gate answers |
+| [no-mistakes](https://github.com/kunchenguid/no-mistakes) | `--validate no-mistakes` pushes the built branch to your no-mistakes gate — its pipeline replaces stages 40–60 |
+| [gnhf](https://github.com/kunchenguid/gnhf) | overnight "sketch inbox": gnhf loops `ship --auto` over photographed sketches |
+| [firstmate](https://github.com/kunchenguid/firstmate) | dispatch `ship` runs from a first mate; project modes map to `--validate`/`--pr` |
+| [AXI](https://axi.md) / [npx skills](https://github.com/vercel-labs/skills) | the repo consumes and exposes agent-ergonomic interfaces; skill installs via `npx skills add omar-mostafa205/sketch-to-ship` |
+
+[docs/lineage.md](docs/lineage.md) maps each *idea* to where it lives in this
+repo and where it deliberately diverges. His tools are the industrial-strength
+versions; this repo is the readable, wireframe-specific distillation.
 
 ## Repo map
 
@@ -160,10 +171,10 @@ ship                     the orchestrator (bash, ~250 lines, deliberately dumb)
 pipeline/
   adapters.sh            engine adapters: claude | codex | opencode | custom
   stages/10..60-*.md     the six stage prompts — the actual pipeline
-docs/                    wireframe guide · how it works · lineage
+docs/                    wireframe guide · how it works · lineage · integrations
 demo-app/                Tasklight: vanilla JS app with agent testing hooks
 examples/01-…/           a real run: sketch → spec → decisions → evidence → PR
-skill/SKILL.md           use the pipeline from an interactive agent session
+skills/sketch-to-ship/   the skill (npx skills add omar-mostafa205/sketch-to-ship)
 ```
 
 ## License
