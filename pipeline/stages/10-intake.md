@@ -29,7 +29,7 @@ will see only your files, not your reasoning, so the spec must stand alone.
 
 Write `{{RUN_DIR}}/spec.md` with exactly these sections:
 
-1. **Intent** - 2–3 sentences merging the operator's stated intent with what
+1. **Intent** - 2-3 sentences merging the operator's stated intent with what
    the wireframe actually shows. If they conflict, say so here.
 2. **Current state** - what the app has today that this feature touches.
 3. **Screens & regions** - each frame in the wireframe; for each, its layout
@@ -42,7 +42,7 @@ Write `{{RUN_DIR}}/spec.md` with exactly these sections:
 7. **Out of scope** - crossed-out items and anything you are deliberately
    excluding, each with one line of why.
 8. **Open questions** - numbered. Every ambiguity and every `[?]` lands here
-   with: the question, why it matters, and 2–3 concrete options. Do NOT pick
+   with: the question, why it matters, and 2-3 concrete options. Do NOT pick
    answers - that is the human's job at the plan gate.
 9. **Acceptance criteria** - numbered `AC1..ACn`. Each criterion must be
    independently checkable by a screenshot or a scripted interaction. These

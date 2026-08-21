@@ -36,7 +36,7 @@ them gone before merge can drop this one commit.
 ### 4. Write `{{RUN_DIR}}/pr.md`
 
 - **Line 1:** `# <imperative PR title, ≤ 65 chars>`
-- **Intent** - 2–3 sentences; link the wireframe in the flight record.
+- **Intent** - 2-3 sentences; link the wireframe in the flight record.
 - **What changed** - user-visible behavior first, then internals. Bullets.
 - **How it's verified** - the AC table from evidence/report.md, embedding
   screenshots with `![AC1]({{EVIDENCE_URL}}/ac01-….png)` (the orchestrator
@@ -44,9 +44,9 @@ them gone before merge can drop this one commit.
   keep filenames exactly as they exist in evidence/).
 - **What the pipeline caught** - findings summary from review.md, including
   anything escalated and how it was decided.
-- **Risk** - one of LOW / MEDIUM / HIGH with 2–3 bullets of why (surface
+- **Risk** - one of LOW / MEDIUM / HIGH with 2-3 bullets of why (surface
   area, data/storage changes, regression potential, any FAILed or skipped
-  criteria). Then **"Worth a human look"**: the 1–3 spots a reviewer should
+  criteria). Then **"Worth a human look"**: the 1-3 spots a reviewer should
   actually read - the honest opposite of "LGTM everything".
 - **Flight record** - one line pointing at `docs/runs/{{RUN_ID}}/`.
 
