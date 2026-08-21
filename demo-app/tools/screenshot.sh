@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Headless screenshot via system Chrome/Chromium — zero install.
 #   tools/screenshot.sh URL OUT.png [WxH]     (default 1280x900)
+# Extra Chrome flags pass through via CHROME_FLAGS, e.g.
+#   CHROME_FLAGS="--force-dark-mode" for a dark-scheme capture.
 set -euo pipefail
 
 url="${1:?usage: screenshot.sh URL OUT.png [WxH]}"
@@ -21,9 +23,10 @@ find_chrome() {
 }
 
 chrome="$(find_chrome)"
-"$chrome" --headless=new --disable-gpu --hide-scrollbars \
+# shellcheck disable=SC2086  # CHROME_FLAGS is intentionally word-split
+"$chrome" --headless=new --disable-gpu --hide-scrollbars ${CHROME_FLAGS:-} \
     --window-size="${size/x/,}" --screenshot="$out" "$url" >/dev/null 2>&1 \
-  || "$chrome" --headless --disable-gpu --hide-scrollbars \
+  || "$chrome" --headless --disable-gpu --hide-scrollbars ${CHROME_FLAGS:-} \
     --window-size="${size/x/,}" --screenshot="$out" "$url" >/dev/null 2>&1
 
 [ -s "$out" ] || { echo "screenshot.sh: Chrome produced no output for $url" >&2; exit 1; }
