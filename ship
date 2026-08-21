@@ -1,0 +1,228 @@
+#!/usr/bin/env bash
+#
+# sketch-to-ship — hand it a wireframe, get back a reviewed, tested,
+# evidence-backed pull request.
+#
+#   ship <wireframe> "<intent>" [options]
+#
+# The orchestrator is deliberately dumb: it moves files, isolates a worktree,
+# and holds the human gates. All judgment lives in pipeline/stages/*.md,
+# each executed by a coding agent in a FRESH context.
+#
+set -euo pipefail
+
+VERSION="0.1.0"
+S2S_HOME="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+STAGES_DIR="$S2S_HOME/pipeline/stages"
+
+bold=$'\033[1m'; red=$'\033[31m'; grn=$'\033[32m'; ylw=$'\033[33m'; rst=$'\033[0m'
+say()  { printf '%s\n' "${bold}[ship]${rst} $*"; }
+warn() { printf '%s\n' "${ylw}[ship]${rst} $*" >&2; }
+die()  { printf '%s\n' "${red}[ship] error:${rst} $*" >&2; exit 1; }
+
+# shellcheck source=pipeline/adapters.sh
+. "$S2S_HOME/pipeline/adapters.sh"
+
+usage() { cat <<EOF
+${bold}sketch-to-ship v$VERSION${rst} — wireframe in, feature PR out.
+
+Usage:
+  ship <wireframe> "<intent>" [options]
+
+Arguments:
+  <wireframe>   Path to the sketch: a .png/.jpg/.webp photo of paper or a
+                whiteboard, an exported Excalidraw/Figma frame, a rendered
+                SVG — or a .md/.txt ASCII wireframe.
+  <intent>      One line, in your words, of what this feature is.
+
+Options:
+  --app <dir>        Subdirectory of the repo that is the app (default: repo root)
+  --agent <name>     claude | codex | opencode | custom  (default: \$S2S_AGENT or claude)
+  --base <branch>    Branch to build from (default: the current branch)
+  --auto             Skip the plan gate; adopt the recommended answers
+  --pr               Push the branch and open a GitHub PR when done (needs gh)
+  --rm-worktree      Remove the isolated worktree after a successful run
+  -h, --help         This help
+
+Environment:
+  S2S_AGENT          Default agent adapter
+  S2S_AGENT_FLAGS    Extra flags for the agent CLI (e.g. "--model opus")
+  S2S_AGENT_CMD      Custom adapter command; receives the prompt on stdin and
+                     runs with cwd = the isolated worktree
+
+Examples:
+  ship sketches/settings.png "settings page with theme toggle and data export"
+  ship napkin.jpg "onboarding flow" --app web --auto --pr
+EOF
+}
+
+# ── args ────────────────────────────────────────────────────────────────────
+AGENT="${S2S_AGENT:-claude}"; AUTO=0; MAKE_PR=0; BASE_BRANCH=""; APP_SUBDIR="."; RM_WORKTREE=0
+POS_1=""; POS_2=""; POS_N=0
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --app)         APP_SUBDIR="${2:?--app needs a value}"; shift 2;;
+    --agent)       AGENT="${2:?--agent needs a value}"; shift 2;;
+    --base)        BASE_BRANCH="${2:?--base needs a value}"; shift 2;;
+    --auto)        AUTO=1; shift;;
+    --pr)          MAKE_PR=1; shift;;
+    --rm-worktree) RM_WORKTREE=1; shift;;
+    -h|--help)     usage; exit 0;;
+    -*)            die "unknown option: $1 (see --help)";;
+    *) POS_N=$((POS_N + 1))
+       case "$POS_N" in
+         1) POS_1="$1";; 2) POS_2="$1";; *) die "too many arguments (see --help)";;
+       esac; shift;;
+  esac
+done
+[ "$POS_N" -eq 2 ] || { usage; echo; die "need <wireframe> and \"<intent>\""; }
+
+WIREFRAME_IN="$POS_1"; INTENT="$POS_2"
+[ -f "$WIREFRAME_IN" ] || die "wireframe not found: $WIREFRAME_IN"
+WIREFRAME_IN="$(cd "$(dirname "$WIREFRAME_IN")" && pwd)/$(basename "$WIREFRAME_IN")"
+
+REPO_ROOT="$(git rev-parse --show-toplevel 2>/dev/null)" || die "run ship from inside the git repo of your app"
+[ -n "$BASE_BRANCH" ] || BASE_BRANCH="$(git -C "$REPO_ROOT" symbolic-ref --short HEAD 2>/dev/null || echo main)"
+agent_check "$AGENT"
+
+# ── run directory ───────────────────────────────────────────────────────────
+SLUG="$(printf '%s' "$INTENT" | tr '[:upper:]' '[:lower:]' \
+        | sed -e 's/[^a-z0-9][^a-z0-9]*/-/g' -e 's/^-//' -e 's/-$//' | cut -c1-40)"
+[ -n "$SLUG" ] || SLUG="feature"
+RUN_ID="$(date +%Y%m%d-%H%M%S)-$SLUG"
+RUN_DIR="$REPO_ROOT/.runs/$RUN_ID"
+mkdir -p "$RUN_DIR/logs" "$RUN_DIR/evidence"
+
+WIREFRAME="$RUN_DIR/wireframe.${WIREFRAME_IN##*.}"
+cp "$WIREFRAME_IN" "$WIREFRAME"
+
+if ! grep -qs '^\.runs/$' "$REPO_ROOT/.gitignore"; then
+  printf '\n# sketch-to-ship run directories\n.runs/\n' >> "$REPO_ROOT/.gitignore"
+  say "added .runs/ to your .gitignore"
+fi
+
+# ── isolated worktree (parallel-safe: your checkout stays untouched) ────────
+BRANCH="sketch/$SLUG"
+n=2
+while git -C "$REPO_ROOT" show-ref --verify --quiet "refs/heads/$BRANCH"; do
+  BRANCH="sketch/$SLUG-$n"; n=$((n + 1))
+done
+git -C "$REPO_ROOT" worktree add "$RUN_DIR/worktree" -b "$BRANCH" "$BASE_BRANCH" >/dev/null 2>&1 \
+  || die "could not create worktree from '$BASE_BRANCH' (commit something first?)"
+WT="$RUN_DIR/worktree"
+APP_DIR="$WT"
+[ "$APP_SUBDIR" = "." ] || { APP_DIR="$WT/$APP_SUBDIR"; [ -d "$APP_DIR" ] || die "--app subdir not found: $APP_SUBDIR"; }
+
+# ── stage machinery ─────────────────────────────────────────────────────────
+esc() { printf '%s' "$1" | sed -e 's/[\\&#]/\\&/g'; }
+render() {
+  sed -e "s#{{WIREFRAME}}#$(esc "$WIREFRAME")#g" \
+      -e "s#{{RUN_DIR}}#$(esc "$RUN_DIR")#g" \
+      -e "s#{{RUN_ID}}#$(esc "$RUN_ID")#g" \
+      -e "s#{{APP_DIR}}#$(esc "$APP_DIR")#g" \
+      -e "s#{{INTENT}}#$(esc "$INTENT")#g" \
+      -e "s#{{BRANCH}}#$(esc "$BRANCH")#g" \
+      -e "s#{{BASE_BRANCH}}#$(esc "$BASE_BRANCH")#g" \
+      "$1"
+}
+stage() {
+  local f="$STAGES_DIR/$1"
+  [ -f "$f" ] || die "missing stage file: $f"
+  say "── stage $1  ${ylw}(agent: $AGENT, fresh context)${rst}"
+  render "$f" > "$RUN_DIR/logs/$1.prompt.md"
+  if ! run_agent "$AGENT" "$WT" "$RUN_DIR/logs/$1.prompt.md" 2>&1 | tee "$RUN_DIR/logs/$1.log"; then
+    die "stage $1 failed — transcript: $RUN_DIR/logs/$1.log"
+  fi
+}
+need() { [ -f "$1" ] || die "stage contract broken: expected $1"; }
+
+say "run       $RUN_ID"
+say "intent    $INTENT"
+say "agent     $AGENT"
+say "branch    $BRANCH  (from $BASE_BRANCH)"
+say "worktree  $WT"
+echo
+
+# ── the pipeline ────────────────────────────────────────────────────────────
+stage 10-intake.md
+need "$RUN_DIR/spec.md"
+
+stage 20-plan.md
+need "$RUN_DIR/plan.md"; need "$RUN_DIR/questions.md"; need "$RUN_DIR/decisions.default.md"
+
+# Gate A — the plan gate. The one place your judgment is required up front.
+if [ "$AUTO" = 1 ] || [ ! -t 0 ]; then
+  [ "$AUTO" = 1 ] || warn "stdin is not a terminal — adopting recommended answers as if --auto"
+  { printf '<!-- adopted automatically (--auto); the answers below are the recommendations, not human choices -->\n\n'
+    cat "$RUN_DIR/decisions.default.md"; } > "$RUN_DIR/decisions.md"
+  say "plan gate: auto-adopted recommended answers → decisions.md"
+else
+  if [ -f "$RUN_DIR/plan.html" ] && command -v open >/dev/null 2>&1; then
+    open "$RUN_DIR/plan.html" || true
+  elif [ -f "$RUN_DIR/plan.html" ] && command -v xdg-open >/dev/null 2>&1; then
+    xdg-open "$RUN_DIR/plan.html" >/dev/null 2>&1 || true
+  fi
+  echo; cat "$RUN_DIR/questions.md"; echo
+  printf '%s' "${bold}plan gate${rst} — [a]ccept recommended answers / [e]dit them / [q]uit: "
+  read -r choice
+  case "$choice" in
+    e|E) cp "$RUN_DIR/decisions.default.md" "$RUN_DIR/decisions.md"
+         "${EDITOR:-vi}" "$RUN_DIR/decisions.md";;
+    q|Q) die "stopped at the plan gate — run kept at $RUN_DIR";;
+    *)   cp "$RUN_DIR/decisions.default.md" "$RUN_DIR/decisions.md";;
+  esac
+fi
+
+stage 30-build.md
+need "$RUN_DIR/build-notes.md"
+
+stage 40-review.md
+need "$RUN_DIR/review.md"
+if grep -q 'escalation' "$RUN_DIR/review.md" 2>/dev/null && ! grep -q 'escalations-0' "$RUN_DIR/review.md"; then
+  warn "the reviewer escalated product decisions — read $RUN_DIR/review.md before merging"
+fi
+
+stage 50-verify.md
+need "$RUN_DIR/evidence/report.md"
+
+stage 60-ship.md
+need "$RUN_DIR/pr.md"
+
+# Safety net: a stage may have left something uncommitted.
+if [ -n "$(git -C "$WT" status --porcelain)" ]; then
+  git -C "$WT" add -A
+  git -C "$WT" commit -q -m "chore(ship): finalize pipeline run $RUN_ID"
+fi
+
+# ── finish: PR body, optional push + PR ─────────────────────────────────────
+TITLE="$(sed -n '1s/^#[[:space:]]*//p' "$RUN_DIR/pr.md")"
+EVIDENCE_PATH="docs/runs/$RUN_ID/evidence"
+if [ "$MAKE_PR" = 1 ]; then
+  command -v gh >/dev/null 2>&1 || die "--pr needs the GitHub CLI (gh), authenticated"
+  git -C "$WT" push -u origin "$BRANCH"
+  OWNER_REPO="$(cd "$WT" && gh repo view --json nameWithOwner -q .nameWithOwner)"
+  sed "s#{{EVIDENCE_URL}}#https://raw.githubusercontent.com/$OWNER_REPO/refs/heads/$BRANCH/$EVIDENCE_PATH#g" \
+      "$RUN_DIR/pr.md" > "$RUN_DIR/pr.final.md"
+  PR_URL="$(cd "$WT" && gh pr create --base "$BASE_BRANCH" --head "$BRANCH" --title "$TITLE" --body-file "$RUN_DIR/pr.final.md")"
+else
+  sed "s#{{EVIDENCE_URL}}#$EVIDENCE_PATH#g" "$RUN_DIR/pr.md" > "$RUN_DIR/pr.final.md"
+  PR_URL=""
+fi
+
+echo
+say "${grn}done.${rst}  $RUN_ID"
+say "  spec      $RUN_DIR/spec.md"
+say "  review    $RUN_DIR/review.md  ($(sed -n 's/^VERDICT:[[:space:]]*//p' "$RUN_DIR/review.md" | tail -1))"
+say "  evidence  $RUN_DIR/evidence/report.md"
+say "  PR body   $RUN_DIR/pr.final.md"
+say "  branch    $BRANCH"
+[ -n "$PR_URL" ] && say "  ${grn}PR        $PR_URL${rst}"
+if [ "$MAKE_PR" != 1 ]; then
+  say "next: read the evidence, then:  git push -u origin $BRANCH && (cd $WT && gh pr create --title \"$TITLE\" --body-file $RUN_DIR/pr.final.md)"
+fi
+if [ "$RM_WORKTREE" = 1 ]; then
+  git -C "$REPO_ROOT" worktree remove --force "$WT"
+  say "worktree removed (branch $BRANCH kept)"
+else
+  say "worktree kept at $WT   (remove later: git worktree remove $WT)"
+fi

@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tasklight</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="app">
+    <header class="app-header">
+      <div class="logo" aria-hidden="true">⚡</div>
+      <h1>Tasklight</h1>
+    </header>
+
+    <form id="composer" class="composer">
+      <input id="task-input" type="text" placeholder="Add a task…"
+             autocomplete="off" aria-label="New task title">
+      <button type="submit" class="btn btn-accent">Add</button>
+    </form>
+
+    <nav class="filters" aria-label="Filter tasks">
+      <button type="button" class="chip is-active" data-filter="all">All</button>
+      <button type="button" class="chip" data-filter="active">Active</button>
+      <button type="button" class="chip" data-filter="done">Done</button>
+    </nav>
+
+    <ul id="task-list" class="task-list"></ul>
+    <p id="empty-state" class="empty" hidden>Nothing here yet — add your first task above.</p>
+
+    <footer class="app-footer">
+      <span id="count-label">0 tasks</span>
+    </footer>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>

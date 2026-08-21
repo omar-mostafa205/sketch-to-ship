@@ -1,0 +1,6 @@
+# sketch-to-ship run directories (worktrees, logs, in-flight artifacts)
+.runs/
+
+node_modules/
+.DS_Store
+*.log
