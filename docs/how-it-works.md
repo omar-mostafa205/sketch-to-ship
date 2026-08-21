@@ -17,7 +17,7 @@ Two design rules explain almost everything else:
    reading the pipeline.
 2. **Every stage gets a fresh context.** Each stage is a separate headless
    agent invocation. Stages communicate only through files in the run
-   directory. That's not an implementation detail — it's the mechanism that
+   directory. That's not an implementation detail - it's the mechanism that
    makes stage 40 a real review (see below).
 
 ## The run directory
@@ -49,9 +49,9 @@ parallel from the same repo and they can't step on each other. Branches are
 
 | Stage | Fresh context does | Must produce | Fails the run if missing |
 |---|---|---|---|
-| 10 intake | Reads the wireframe (vision) + the codebase; extracts intent, components, verbatim copy, states, and **open questions** — it is forbidden from resolving a `[?]` silently | `spec.md` with numbered acceptance criteria | ✔ |
+| 10 intake | Reads the wireframe (vision) + the codebase; extracts intent, components, verbatim copy, states, and **open questions** - it is forbidden from resolving a `[?]` silently | `spec.md` with numbered acceptance criteria | ✔ |
 | 20 plan | Turns spec into an approach + a **visual** plan page styled with the app's own design tokens, and a decision sheet with recommended answers | `plan.md`, `plan.html`, `questions.md`, `decisions.default.md` | ✔ |
-| ⛩ gate | Human: browser opens `plan.html`, terminal prints the questions. Accept / edit / quit. Answers become `decisions.md`, which **overrides spec** downstream | `decisions.md` | — |
+| ⛩ gate | Human: browser opens `plan.html`, terminal prints the questions. Accept / edit / quit. Answers become `decisions.md`, which **overrides spec** downstream | `decisions.md` | - |
 | 30 build | Implements per spec+decisions in the worktree; commits; self-checks every AC | commits + `build-notes.md` | ✔ |
 | 40 review | **Adversarial, fresh eyes**: walks spec & decisions against the diff; fixes objective defects itself (`fix(review):`), escalates product judgment instead of deciding | `review.md` ending in a `VERDICT:` line | ✔ |
 | 50 verify | Runs the app for real; drives every AC; screenshots as evidence; fixes-and-retries up to 3 rounds per AC, then records FAIL honestly | `evidence/report.md` + `side-by-side.html` | ✔ |
@@ -61,11 +61,11 @@ parallel from the same repo and they can't step on each other. Branches are
 
 An agent that just wrote a feature has a context window full of reasons the
 code is correct. Ask *it* to review and you get agreement, not review. Stage
-40 starts empty: it gets the spec, the decisions, and the diff — and it's
+40 starts empty: it gets the spec, the decisions, and the diff - and it's
 explicitly told to treat `build-notes.md` as the accused's statement, not as
 evidence. Objective bugs it fixes itself; anything requiring *product*
-judgment it must escalate to you rather than guess. That split — fix
-mechanics, escalate judgment — is what keeps `--auto` runs safe to leave
+judgment it must escalate to you rather than guess. That split - fix
+mechanics, escalate judgment - is what keeps `--auto` runs safe to leave
 unattended.
 
 ## Evidence, not vibes
@@ -73,20 +73,20 @@ unattended.
 "Done" from stage 50 means: the app ran, each acceptance criterion was driven
 for real, and there's a screenshot (or transcript) per criterion, plus a
 `side-by-side.html` putting your wireframe next to the built result. Criteria
-that couldn't pass after 3 fix rounds ship as recorded FAILs — the PR body is
+that couldn't pass after 3 fix rounds ship as recorded FAILs - the PR body is
 generated from the report, so red can't quietly become green.
 
 ## The flight record
 
-Stage 60 commits the run's paper trail — wireframe, spec, decisions, review,
-evidence — into the branch at `docs/runs/<run-id>/`. The PR carries its own
+Stage 60 commits the run's paper trail - wireframe, spec, decisions, review,
+evidence - into the branch at `docs/runs/<run-id>/`. The PR carries its own
 receipts: a reviewer can check the side-by-side and risk assessment in two
 minutes, and audit the full trail if the risk line warrants it. Don't want
 records in history? Drop that one commit before merge.
 
 ## Swapping the agent
 
-Adapters live in [`pipeline/adapters.sh`](../pipeline/adapters.sh) — one
+Adapters live in [`pipeline/adapters.sh`](../pipeline/adapters.sh) - one
 `case` arm per harness (`claude` default; `codex`, `opencode`, and a `custom`
 hook that pipes the prompt to any command on stdin, cwd = worktree). The
 contract an engine must meet: read files **including images**, write files,
@@ -106,7 +106,7 @@ a `need` check in `ship`, done. The stage files are the API.
   the run directory and worktree are preserved, and `logs/<stage>.log` has the
   full transcript.
 - Quitting at the plan gate keeps everything for later inspection.
-- Escalations in `review.md` are echoed loudly at the end of the run — read
+- Escalations in `review.md` are echoed loudly at the end of the run - read
   them before merging.
 - Cleanup is one command: `git worktree remove <run>/worktree` (the branch
   survives).

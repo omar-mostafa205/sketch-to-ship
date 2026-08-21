@@ -3,13 +3,13 @@
 #
 # The pipeline is agent-agnostic on purpose: models and harnesses leapfrog each
 # other every few months, and the stage prompts are plain markdown, so swapping
-# the engine should cost one line here — not a rewrite.
+# the engine should cost one line here - not a rewrite.
 #
 # Contract every adapter must honor:
 #   - runs with cwd = the isolated worktree (never the user's checkout)
 #   - receives one fully rendered prompt (a pipeline/stages/*.md file)
 #   - the agent must be able to read files (including IMAGES, for intake),
-#     write files, and run shell commands — headless, without asking questions
+#     write files, and run shell commands - headless, without asking questions
 #   - exits non-zero on hard failure
 #
 # Status: the claude adapter is what this repo's example run model uses.
@@ -22,7 +22,7 @@ agent_check() {
     codex)    command -v codex    >/dev/null 2>&1 || die "codex CLI not found";;
     opencode) command -v opencode >/dev/null 2>&1 || die "opencode CLI not found";;
     custom)   [ -n "${S2S_AGENT_CMD:-}" ]         || die "custom agent: set S2S_AGENT_CMD (receives prompt on stdin)";;
-    *)        die "unknown agent '$1' — claude | codex | opencode | custom";;
+    *)        die "unknown agent '$1' - claude | codex | opencode | custom";;
   esac
 }
 
@@ -33,7 +33,7 @@ run_agent() { # $1 = agent name, $2 = workdir (worktree), $3 = prompt file
     claude)
       # --dangerously-skip-permissions: a headless pipeline cannot answer
       # permission prompts, so they'd become silent denials. The worktree
-      # confines file churn, but shell access is real — run the pipeline in a
+      # confines file churn, but shell access is real - run the pipeline in a
       # container/VM when the codebase or the wireframe isn't yours.
       (cd "$wd" && claude -p "$prompt" --output-format text --dangerously-skip-permissions ${S2S_AGENT_FLAGS:-});;
     codex)

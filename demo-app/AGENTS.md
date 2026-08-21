@@ -1,7 +1,7 @@
-# Tasklight — agent notes
+# Tasklight - agent notes
 
 Tiny local-first task list used as sketch-to-ship's demo target. Vanilla
-HTML/CSS/JS. No build step, no dependencies, no framework — keep it that way.
+HTML/CSS/JS. No build step, no dependencies, no framework - keep it that way.
 
 ## Run it
 
@@ -11,12 +11,12 @@ python3 -m http.server 4173   # from demo-app/, then open http://localhost:4173
 
 ## Layout
 
-- `index.html` — structure only.
-- `app.js` — all logic: a small `Store` (localStorage key `tasklight.tasks.v1`,
+- `index.html` - structure only.
+- `app.js` - all logic: a small `Store` (localStorage key `tasklight.tasks.v1`,
   shape `[{ id, title, done }]`), pure-ish render, event delegation.
-- `style.css` — all styling. Design tokens live in `:root`; components use
+- `style.css` - all styling. Design tokens live in `:root`; components use
   tokens only. Never hardcode a color outside `:root`. Dark mode comes free
-  via the tokens' `prefers-color-scheme` block — don't fork styles per theme.
+  via the tokens' `prefers-color-scheme` block - don't fork styles per theme.
 
 ## Conventions
 
@@ -33,7 +33,7 @@ python3 -m http.server 4173   # from demo-app/, then open http://localhost:4173
   stored state on load. Deterministic screenshots, no clicking required.
   Example: `/?seed=%5B%5B%22Buy%20milk%22%2C1%5D%2C%5B%22Walk%20dog%22%2C0%5D%5D`
   seeds "Buy milk" (done) and "Walk dog" (active).
-- **Screenshots:** `tools/screenshot.sh URL OUT.png [WxH]` — headless system
+- **Screenshots:** `tools/screenshot.sh URL OUT.png [WxH]` - headless system
   Chrome, nothing to install.
 
 ## Verifying changes

@@ -37,12 +37,12 @@ From inside the target repo (any git repo):
   existing no-mistakes pipeline instead of the builtin stages 40-60.
 - Afterwards, show the user: `evidence/side-by-side.html`, the review
   `VERDICT:` line, and the PR body's risk section. Do not paraphrase evidence
-  — link the files.
+  - link the files.
 
 ## Fallback: no orchestrator available
 
 Execute `pipeline/stages/*.md` in filename order yourself with the same file
-contract, substituting the `{{VARS}}` by hand — and run each stage in a
+contract, substituting the `{{VARS}}` by hand - and run each stage in a
 FRESH context (a subagent per stage), never in your own accumulated context.
 The fresh-context rule is load-bearing for stage 40 (review); skipping it
 turns the review into self-agreement. Create the worktree exactly as `ship`

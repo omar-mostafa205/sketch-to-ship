@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Headless screenshot via system Chrome/Chromium — zero install.
+# Headless screenshot via system Chrome/Chromium - zero install.
 #   tools/screenshot.sh URL OUT.png [WxH]     (default 1280x900)
 set -euo pipefail
 
@@ -16,7 +16,7 @@ find_chrome() {
            "$(command -v chromium-browser || true)"; do
     if [ -n "$c" ] && [ -x "$c" ]; then printf '%s' "$c"; return 0; fi
   done
-  echo "screenshot.sh: no Chrome/Chromium found — set CHROME_BIN" >&2
+  echo "screenshot.sh: no Chrome/Chromium found - set CHROME_BIN" >&2
   return 1
 }
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# sketch-to-ship — hand it a wireframe, get back a reviewed, tested,
+# sketch-to-ship - hand it a wireframe, get back a reviewed, tested,
 # evidence-backed pull request.
 #
 #   ship <wireframe> "<intent>" [options]
@@ -24,7 +24,7 @@ die()  { printf '%s\n' "${red}[ship] error:${rst} $*" >&2; exit 1; }
 . "$S2S_HOME/pipeline/adapters.sh"
 
 usage() { cat <<EOF
-${bold}sketch-to-ship v$VERSION${rst} — wireframe in, feature PR out.
+${bold}sketch-to-ship v$VERSION${rst} - wireframe in, feature PR out.
 
 Usage:
   ship <wireframe> "<intent>" [options]
@@ -32,7 +32,7 @@ Usage:
 Arguments:
   <wireframe>   Path to the sketch: a .png/.jpg/.webp photo of paper or a
                 whiteboard, an exported Excalidraw/Figma frame, a rendered
-                SVG — or a .md/.txt ASCII wireframe.
+                SVG - or a .md/.txt ASCII wireframe.
   <intent>      One line, in your words, of what this feature is.
 
 Options:
@@ -40,9 +40,9 @@ Options:
   --agent <name>     claude | codex | opencode | custom  (default: \$S2S_AGENT or claude)
   --base <branch>    Branch to build from (default: the current branch)
   --auto             Skip the plan gate; adopt the recommended answers
-  --gate <ui>        Plan-gate viewer: open (default) | lavish — review and
+  --gate <ui>        Plan-gate viewer: open (default) | lavish - review and
                      annotate plan.html in the lavish-axi editor (needs npx)
-  --validate <how>   builtin (default: stages 40-60) | no-mistakes — hand the
+  --validate <how>   builtin (default: stages 40-60) | no-mistakes - hand the
                      built branch to a no-mistakes gate ('no-mistakes init' once)
   --pr               Push the branch and open a GitHub PR when done (needs gh)
   --rm-worktree      Remove/return the isolated worktree after a successful run
@@ -134,7 +134,7 @@ if [ "${S2S_WORKTREE:-auto}" != "git" ] && command -v treehouse >/dev/null 2>&1;
     WT_MODE="treehouse"
     printf '%s\n' "$WT" > "$RUN_DIR/worktree.path"
   else
-    warn "treehouse lease failed (see $RUN_DIR/logs/treehouse.log) — using a plain git worktree"
+    warn "treehouse lease failed (see $RUN_DIR/logs/treehouse.log) - using a plain git worktree"
   fi
 fi
 if [ "$WT_MODE" = "git" ]; then
@@ -148,7 +148,7 @@ worktree_epilogue() {
     if [ "$WT_MODE" = "treehouse" ]; then
       treehouse return "$WT" >/dev/null 2>&1 \
         && say "worktree returned to the treehouse pool (branch $BRANCH kept)" \
-        || warn "treehouse return failed — release it later: treehouse return $WT"
+        || warn "treehouse return failed - release it later: treehouse return $WT"
     else
       git -C "$REPO_ROOT" worktree remove --force "$WT"
       say "worktree removed (branch $BRANCH kept)"
@@ -182,7 +182,7 @@ stage() {
   say "── stage $1  ${ylw}(agent: $AGENT, fresh context)${rst}"
   render "$f" > "$RUN_DIR/logs/$1.prompt.md"
   if ! run_agent "$AGENT" "$WT" "$RUN_DIR/logs/$1.prompt.md" 2>&1 | tee "$RUN_DIR/logs/$1.log"; then
-    die "stage $1 failed — transcript: $RUN_DIR/logs/$1.log"
+    die "stage $1 failed - transcript: $RUN_DIR/logs/$1.log"
   fi
 }
 need() { [ -f "$1" ] || die "stage contract broken: expected $1"; }
@@ -201,9 +201,9 @@ need "$RUN_DIR/spec.md"
 stage 20-plan.md
 need "$RUN_DIR/plan.md"; need "$RUN_DIR/questions.md"; need "$RUN_DIR/decisions.default.md"
 
-# Gate A — the plan gate. The one place your judgment is required up front.
+# Gate A - the plan gate. The one place your judgment is required up front.
 if [ "$AUTO" = 1 ] || [ ! -t 0 ]; then
-  [ "$AUTO" = 1 ] || warn "stdin is not a terminal — adopting recommended answers as if --auto"
+  [ "$AUTO" = 1 ] || warn "stdin is not a terminal - adopting recommended answers as if --auto"
   { printf '<!-- adopted automatically (--auto); the answers below are the recommendations, not human choices -->\n\n'
     cat "$RUN_DIR/decisions.default.md"; } > "$RUN_DIR/decisions.md"
   say "plan gate: auto-adopted recommended answers → decisions.md"
@@ -213,7 +213,7 @@ else
       # lavish-axi: review + annotate the plan in Kun Chen's lavish editor.
       # (Annotations feed agent sessions; ship still takes decisions below.)
       (npx -y lavish-axi "$RUN_DIR/plan.html" >/dev/null 2>&1 &)
-      say "plan.html is opening in the lavish editor — annotate there, decide here"
+      say "plan.html is opening in the lavish editor - annotate there, decide here"
     elif command -v open >/dev/null 2>&1; then
       open "$RUN_DIR/plan.html" || true
     elif command -v xdg-open >/dev/null 2>&1; then
@@ -221,12 +221,12 @@ else
     fi
   fi
   echo; cat "$RUN_DIR/questions.md"; echo
-  printf '%s' "${bold}plan gate${rst} — [a]ccept recommended answers / [e]dit them / [q]uit: "
+  printf '%s' "${bold}plan gate${rst} - [a]ccept recommended answers / [e]dit them / [q]uit: "
   read -r choice
   case "$choice" in
     e|E) cp "$RUN_DIR/decisions.default.md" "$RUN_DIR/decisions.md"
          "${EDITOR:-vi}" "$RUN_DIR/decisions.md";;
-    q|Q) die "stopped at the plan gate — run kept at $RUN_DIR";;
+    q|Q) die "stopped at the plan gate - run kept at $RUN_DIR";;
     *)   cp "$RUN_DIR/decisions.default.md" "$RUN_DIR/decisions.md";;
   esac
 fi
@@ -239,7 +239,7 @@ need "$RUN_DIR/build-notes.md"
 # the builtin stages 40-60.
 if [ "$VALIDATE" = "no-mistakes" ]; then
   git -C "$WT" remote get-url no-mistakes >/dev/null 2>&1 \
-    || die "--validate no-mistakes: no 'no-mistakes' remote here — run 'no-mistakes init' in this repo once"
+    || die "--validate no-mistakes: no 'no-mistakes' remote here - run 'no-mistakes init' in this repo once"
   if [ -n "$(git -C "$WT" status --porcelain)" ]; then
     git -C "$WT" add -A
     git -C "$WT" commit -q -m "chore(ship): finalize before no-mistakes gate"
@@ -257,7 +257,7 @@ fi
 stage 40-review.md
 need "$RUN_DIR/review.md"
 if grep -q 'escalation' "$RUN_DIR/review.md" 2>/dev/null && ! grep -q 'escalations-0' "$RUN_DIR/review.md"; then
-  warn "the reviewer escalated product decisions — read $RUN_DIR/review.md before merging"
+  warn "the reviewer escalated product decisions - read $RUN_DIR/review.md before merging"
 fi
 
 stage 50-verify.md
