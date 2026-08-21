@@ -25,6 +25,16 @@
       <button type="button" class="chip" data-filter="done">Done</button>
     </nav>
 
+    <section id="progress-panel" class="progress" aria-label="Progress" hidden>
+      <div id="progress-ring" class="ring">
+        <div class="ring-inner">
+          <span id="progress-pct" class="ring-pct">0%</span>
+          <span class="ring-label">done</span>
+        </div>
+      </div>
+      <button type="button" id="clear-done" class="btn btn-clear">Clear done <span aria-hidden="true">✕</span></button>
+    </section>
+
     <ul id="task-list" class="task-list"></ul>
     <p id="empty-state" class="empty" hidden>Nothing here yet — add your first task above.</p>
 

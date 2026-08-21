@@ -44,6 +44,10 @@ const $empty = document.getElementById("empty-state");
 const $count = document.getElementById("count-label");
 const $composer = document.getElementById("composer");
 const $input = document.getElementById("task-input");
+const $panel = document.getElementById("progress-panel");
+const $ring = document.getElementById("progress-ring");
+const $pct = document.getElementById("progress-pct");
+const $clear = document.getElementById("clear-done");
 
 function visibleTasks() {
   if (filter === "active") return tasks.filter(t => !t.done);
@@ -80,6 +84,14 @@ function render() {
   $empty.hidden = tasks.length > 0;
   const n = tasks.length;
   $count.textContent = `${n} task${n === 1 ? "" : "s"}`;
+
+  // Progress panel: % of ALL tasks done, regardless of the active filter.
+  const doneCount = tasks.filter(t => t.done).length;
+  const pct = tasks.length ? Math.round((doneCount / tasks.length) * 100) : 0;
+  $panel.hidden = tasks.length === 0;
+  $ring.style.setProperty("--pct", `${pct}%`);
+  $pct.textContent = `${pct}%`;
+  $clear.disabled = doneCount === 0;
 }
 
 function addTask(title) {
@@ -111,6 +123,13 @@ $list.addEventListener("click", e => {
   }
   Store.save(tasks);
   render();
+});
+
+$clear.addEventListener("click", () => {
+  tasks = tasks.filter(t => !t.done);
+  Store.save(tasks);
+  render();
+  $input.focus();
 });
 
 document.querySelector(".filters").addEventListener("click", e => {
