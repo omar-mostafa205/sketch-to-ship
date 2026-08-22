@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tasklight progress panel — wireframe vs shipped</title>
+<style>
+  :root { --ink: #23272f; --muted: #6b7280; --line: #e5e1d8; --bg: #f6f4ef; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 28px 24px 48px; font: 15px/1.5 "Avenir Next", "Segoe UI", system-ui, sans-serif; background: var(--bg); color: var(--ink); }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  p.sub { margin: 0 0 20px; color: var(--muted); font-size: 13px; max-width: 72ch; }
+  .row { display: flex; gap: 20px; flex-wrap: wrap; align-items: flex-start; margin-bottom: 28px; }
+  figure { margin: 0; flex: 1 1 420px; min-width: 320px; }
+  figcaption { font-size: 13px; font-weight: 600; margin-bottom: 8px; }
+  figcaption small { font-weight: 400; color: var(--muted); }
+  img { max-width: 100%; height: auto; display: block; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+  .mobile { flex: 0 1 260px; min-width: 220px; }
+  h2 { font-size: 15px; margin: 8px 0 12px; }
+  .note { font-size: 12.5px; color: var(--muted); max-width: 72ch; }
+</style>
+</head>
+<body>
+  <h1>Tasklight — progress panel: sketch vs shipped</h1>
+  <p class="sub">Left: the original wireframe. Right: the shipped feature, seeded with the sketch's own
+  sample tasks (2 of 3 done). The sketch's "last 7 days" bar chart is intentionally absent — it was
+  marked <code>[?]</code> twice and cut by Decision&nbsp;1 (no history is stored); the crossed-out settings
+  gear was likewise out of scope. Ring %, "done" label, and "Clear done ✕" ship as drawn.</p>
+
+  <div class="row">
+    <figure>
+      <figcaption>Wireframe <small>(wireframe.png, aug '26)</small></figcaption>
+      <img src="../wireframe.png" alt="Hand-drawn wireframe of the Tasklight progress panel idea">
+    </figure>
+    <figure>
+      <figcaption>Shipped <small>(ac01-panel-between-chips-and-list.png — seeded 2 of 3 done, light, 1280px)</small></figcaption>
+      <img src="ac01-panel-between-chips-and-list.png" alt="Screenshot of the shipped progress panel between the filter chips and the task list">
+    </figure>
+  </div>
+
+  <h2>Bonus: 375px viewport, light and dark (AC11)</h2>
+  <div class="row">
+    <figure class="mobile">
+      <figcaption>375px light <small>(ac11-mobile-375-light.png)</small></figcaption>
+      <img src="ac11-mobile-375-light.png" alt="Shipped panel at a 375px-wide viewport in light mode">
+    </figure>
+    <figure class="mobile">
+      <figcaption>375px dark <small>(ac11-mobile-375-dark.png)</small></figcaption>
+      <img src="ac11-mobile-375-dark.png" alt="Shipped panel at a 375px-wide viewport in dark mode">
+    </figure>
+  </div>
+
+  <p class="note">Full run: 11/11 acceptance criteria PASS — see <code>report.md</code> in this
+  directory for the evidence table, exact reproduction commands, and caveats.</p>
+</body>
+</html>

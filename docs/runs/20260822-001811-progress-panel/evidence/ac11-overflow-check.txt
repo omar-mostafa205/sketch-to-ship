@@ -1,0 +1,45 @@
+== AC11: 375px-wide viewport, light and dark, no horizontal overflow ==
+macOS headless Chrome clamps OS windows to ~500px wide, so the viewport is set
+with CDP Emulation.setDeviceMetricsOverride {width:375, height:812, mobile:true,
+deviceScaleFactor:2} — a true 375px CSS viewport (the caveat-documented approach).
+navigate http://localhost:4517/?seed=[["Buy milk",1],["Walk dog",1],["Ship the repo",0]]
+LIGHT: {
+ "innerWidth": 375,
+ "scrollWidth": 375,
+ "docScrollWidth": 375,
+ "panelRight": 360,
+ "panelWidth": 345,
+ "colorScheme": "light",
+ "bodyBg": "rgb(246, 244, 239)",
+ "panelBg": "rgb(255, 255, 255)",
+ "panelBorder": "rgb(231, 227, 218)",
+ "panelRadius": "14px",
+ "panelShadow": "rgba(35, 39, 47, 0.07) 0px 6px 24px 0px",
+ "taskBg": "rgb(255, 255, 255)"
+}
+  PASS  AC11 light: viewport is really 375px  [375]
+  PASS  AC11 light: no horizontal overflow (scrollWidth == 375)  [375/375]
+  PASS  AC11 light: panel fits inside viewport  [360]
+  PASS  AC11 light: panel uses the card surface (same bg as .task card)  [rgb(255, 255, 255) vs rgb(255, 255, 255)]
+screenshot -> ac11-mobile-375-light.png
+switch color scheme: Emulation.setEmulatedMedia prefers-color-scheme=dark, re-render
+DARK: {
+ "innerWidth": 375,
+ "scrollWidth": 375,
+ "docScrollWidth": 375,
+ "panelRight": 360,
+ "panelWidth": 345,
+ "colorScheme": "dark",
+ "bodyBg": "rgb(25, 27, 32)",
+ "panelBg": "rgb(34, 37, 44)",
+ "panelBorder": "rgb(51, 55, 63)",
+ "panelRadius": "14px",
+ "panelShadow": "rgba(0, 0, 0, 0.35) 0px 6px 24px 0px",
+ "taskBg": "rgb(34, 37, 44)"
+}
+  PASS  AC11 dark: prefers-color-scheme is dark  [dark]
+  PASS  AC11 dark: dark tokens active (body bg #191b20)  [rgb(25, 27, 32)]
+  PASS  AC11 dark: card token on panel (#22252c)  [rgb(34, 37, 44)]
+  PASS  AC11 dark: no horizontal overflow (scrollWidth == 375)  [375/375]
+  PASS  AC11 dark: panel fits inside viewport  [360]
+screenshot -> ac11-mobile-375-dark.png

@@ -1,0 +1,10 @@
+== AC6: Clear done removes exactly the 2 done rows, no confirmation ==
+navigate http://localhost:4517/?seed=[["Buy milk",1],["Walk dog",1],["Ship the repo",0]]
+before: rows=[{"title":"Buy milk","done":true},{"title":"Walk dog","done":true},{"title":"Ship the repo","done":false}] footer="3 tasks" pct=67%
+click #clear-done (real CDP mouse event); Page.javascriptDialogOpening watcher armed
+after: rows=[{"title":"Ship the repo","done":false}] footer="1 task" pct=0% clearDisabled=true
+javascript dialogs opened during click: 0
+  PASS  AC6 exactly the 2 done rows removed, active row remains  [[{"title":"Ship the repo","done":false}]]
+  PASS  AC6 footer reads '1 task'  [1 task]
+  PASS  AC6 no confirmation dialog appeared  [0 dialogs]
+screenshot -> ac06-clear-done-removes-done-rows.png

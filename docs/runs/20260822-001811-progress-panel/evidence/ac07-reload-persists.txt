@@ -1,0 +1,8 @@
+== AC7: state persists across reload (no ?seed=) ==
+navigate http://localhost:4517/  (no seed; same browser profile as AC6)
+rows=[{"title":"Ship the repo","done":false}] footer="1 task"
+localStorage["tasklight.tasks.v1"] = [{"id":"seed-2","title":"Ship the repo","done":false}]
+  PASS  AC7 only 'Ship the repo' survived the reload  [[{"title":"Ship the repo","done":false}]]
+  PASS  AC7 footer reads '1 task'  [1 task]
+  PASS  AC7 localStorage holds exactly that task  [[{"id":"seed-2","title":"Ship the repo","done":false}]]
+screenshot -> ac07-reload-persists.png

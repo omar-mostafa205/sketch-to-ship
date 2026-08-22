@@ -1,0 +1,17 @@
+== AC10: 'Clear done' reachable with Tab, activates with Enter (CDP key events) ==
+navigate http://localhost:4517/?seed=[["Buy milk",1],["Walk dog",1],["Ship the repo",0]]
+Tab #1 -> focus: task-input
+Tab #2 -> focus: Add
+Tab #3 -> focus: All
+Tab #4 -> focus: Active
+Tab #5 -> focus: Done
+Tab #6 -> focus: clear-done
+:focus-visible on #clear-done: true
+  PASS  AC10 Tab reaches #clear-done
+  PASS  AC10 focus is visible (:focus-visible matches)  [true]
+screenshot (focus outline) -> ac10-keyboard-focus-on-clear-done.png
+press Enter (keyDown with char text \r + keyUp — what a physical keyboard produces)
+after Enter: rows=[{"title":"Ship the repo","done":false}] footer="1 task" activeElement=task-input
+  PASS  AC10 Enter activated the button (done rows cleared)  [[{"title":"Ship the repo","done":false}]]
+  PASS  AC10 footer reads '1 task'  [1 task]
+screenshot (after Enter) -> ac10-keyboard-after-enter.png

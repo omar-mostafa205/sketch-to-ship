@@ -1,0 +1,10 @@
+== AC8: clearing when everything is done empties list, hides panel, shows empty state ==
+navigate http://localhost:4517/?seed=[["A",1],["B",1]]  (2 of 2 done)
+before: rows=[{"title":"A","done":true},{"title":"B","done":true}] pct=100% panelDisplay=flex
+click #clear-done (real CDP mouse event)
+after: rows=[] panelHidden=true panelDisplay=none emptyHidden=false footer="0 tasks" activeElement=task-input dialogs=0
+  PASS  AC8 list is empty  [[]]
+  PASS  AC8 panel hidden (computed display none)  [hidden=true display=none]
+  PASS  AC8 empty-state text shown  [Nothing here yet — add your first task above.]
+  PASS  AC8 focus landed on composer input (sane focus target)  [task-input]
+screenshot -> ac08-clear-all-empty-state.png
