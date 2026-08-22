@@ -34,7 +34,9 @@ python3 -m http.server 4173   # from demo-app/, then open http://localhost:4173
   Example: `/?seed=%5B%5B%22Buy%20milk%22%2C1%5D%2C%5B%22Walk%20dog%22%2C0%5D%5D`
   seeds "Buy milk" (done) and "Walk dog" (active).
 - **Screenshots:** `tools/screenshot.sh URL OUT.png [WxH]` — headless system
-  Chrome, nothing to install.
+  Chrome, nothing to install. Extra Chrome flags pass through via the
+  `CHROME_FLAGS` env var, e.g. `CHROME_FLAGS="--force-dark-mode"` for a
+  dark-scheme capture.
 
 ## Verifying changes
 
