@@ -1,0 +1,10 @@
+== AC9: toggling a checkbox recomputes the ring in place (no reload) ==
+navigate http://localhost:4517/?seed=[["Buy milk",1],["Walk dog",1],["Ship the repo",0]]  (67%)
+before: pct=67%; window marker set = "marker-set-before-toggle"
+click the checkbox of done row "Buy milk" (real CDP mouse event)
+after: pct=33% rows=[{"title":"Buy milk","done":false},{"title":"Walk dog","done":true},{"title":"Ship the repo","done":false}]
+window marker after toggle: "marker-set-before-toggle" (a reload would have wiped it)
+  PASS  AC9 ring updated 67% -> 33%  [33%]
+  PASS  AC9 'Buy milk' is now not-done
+  PASS  AC9 no page reload happened (marker survived)  ["marker-set-before-toggle"]
+screenshot -> ac09-toggle-updates-ring-in-place.png

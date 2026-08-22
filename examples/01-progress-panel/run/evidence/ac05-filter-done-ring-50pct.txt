@@ -1,0 +1,9 @@
+== AC5: ring ignores the active filter ==
+navigate http://localhost:4517/?seed=[["A",1],["B",0]]  (1 of 2 done)
+before click: pct=50% activeChip=all rows=[{"title":"A","done":true},{"title":"B","done":false}]
+click chip [data-filter="done"] (real CDP mouse event)
+after click: pct=50% activeChip=done rows=[{"title":"A","done":true}]
+  PASS  AC5 filter 'done' is active  [done]
+  PASS  AC5 list shows only the 1 done row  [[{"title":"A","done":true}]]
+  PASS  AC5 ring still reads 50%  [50%]
+screenshot -> ac05-filter-done-ring-50pct.png

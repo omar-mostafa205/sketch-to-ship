@@ -12,7 +12,7 @@ result matches the sketch.
 <p align="center">
   <img src="examples/01-progress-panel/wireframe.png" alt="Hand-drawn wireframe of a progress panel" width="46%">
   &nbsp;→&nbsp;
-  <img src="examples/01-progress-panel/run/evidence/ac02-panel-67pct.png" alt="The built feature, screenshotted by the verify stage" width="46%">
+  <img src="examples/01-progress-panel/run/evidence/ac01-panel-between-chips-and-list.png" alt="The built feature, screenshotted by the verify stage" width="46%">
 </p>
 <p align="center"><em>The example run, end to end: <a href="examples/01-progress-panel/">sketch in → PR out</a>, with the spec, decisions, review log, and evidence it produced along the way.</em></p>
 
@@ -138,10 +138,12 @@ who don't want records in history drop that one commit before merging.
 
 [`examples/01-progress-panel/`](examples/01-progress-panel/) is a complete
 run against the bundled demo app: a hand-drawn sketch using all five
-conventions → spec with two open questions → plan gate decisions → build →
-one review finding fixed in place → 5 screenshot-verified acceptance criteria
-→ [the pull request](https://github.com/omar-mostafa205/sketch-to-ship/pull/1)
-with the full flight record. The walkthrough README annotates what each
+conventions → a spec with 11 acceptance criteria and 4 open questions → plan
+gate decisions (the `[?]`-marked chart was cut, exactly as the gate exists to
+decide) → build → an adversarial review returning `VERDICT: clean` → **11/11
+criteria screenshot-verified** →
+[the pull request](https://github.com/omar-mostafa205/sketch-to-ship/pull/1)
+with the full flight record. The walkthrough README traces what each
 convention on the sketch produced downstream.
 
 ## Works with the original stack

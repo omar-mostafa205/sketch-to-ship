@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tasklight — progress panel · plan review</title>
+<style>
+  /* ---- Design tokens copied verbatim from demo-app/style.css ---- */
+  :root {
+    --bg: #f6f4ef;
+    --card: #ffffff;
+    --ink: #23272f;
+    --muted: #8a8f9c;
+    --line: #e7e3da;
+    --accent: #f08c00;
+    --accent-ink: #ffffff;
+    --danger: #d9480f;
+    --radius: 14px;
+    --shadow: 0 6px 24px rgba(35, 39, 47, 0.07);
+    --font: "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  }
+  /* The app's dark-scheme token values, scoped to the dark demo frame */
+  .frame-dark {
+    --bg: #191b20;
+    --card: #22252c;
+    --ink: #e9eaee;
+    --muted: #878d9b;
+    --line: #33373f;
+    --shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+  }
+
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: var(--font); background: #f6f4ef; color: #23272f; }
+  .page { max-width: 1180px; margin: 0 auto; padding: 30px 22px 70px; }
+
+  .page-head { display: flex; align-items: center; gap: 14px; }
+  .page-logo { width: 44px; height: 44px; border-radius: 12px; background: var(--accent);
+               color: var(--accent-ink); display: grid; place-items: center; font-size: 23px; flex: none; }
+  .page-head h1 { font-size: 24px; margin: 0; letter-spacing: 0.2px; }
+  .page-head .thin { color: var(--muted); font-weight: 500; }
+  .meta { color: var(--muted); font-size: 13px; margin: 3px 0 0; }
+
+  section { margin-top: 36px; }
+  h2 { font-size: 17px; margin: 0 0 4px; display: flex; align-items: center; gap: 9px; }
+  h2 .tick { width: 9px; height: 9px; border-radius: 3px; background: var(--accent); flex: none; }
+  .sub { color: var(--muted); font-size: 13.5px; margin: 0 0 14px; line-height: 1.5; }
+
+  .prose { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+           box-shadow: var(--shadow); padding: 18px 20px; font-size: 14.5px; line-height: 1.65; margin-top: 12px; }
+  .prose strong { font-weight: 650; }
+
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.92em;
+         background: rgba(35, 39, 47, 0.06); padding: 1px 5px; border-radius: 5px; }
+
+  /* ---------- mock frames (values mirror demo-app/style.css) ---------- */
+  .frames-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(330px, 100%), 1fr)); gap: 18px; }
+  .frame { margin: 0; background: var(--bg); border: 1px solid var(--line); border-radius: 16px;
+           padding: 26px 16px; display: flex; flex-direction: column; align-items: center; }
+  .frame-hero { padding: 34px 16px 30px; margin-bottom: 18px; }
+  figcaption { margin-top: 16px; color: var(--muted); font-size: 12.5px; line-height: 1.55;
+               text-align: center; max-width: 480px; }
+  figcaption b { color: var(--ink); font-weight: 650; }
+  .frame-dark figcaption b { color: var(--ink); }
+
+  .m-app { width: min(560px, 100%); pointer-events: none; user-select: none; color: var(--ink); }
+  .m-narrow { width: 345px; max-width: 100%; } /* = min(560px, 92vw) at a 375px viewport */
+
+  .m-header { display: flex; align-items: center; gap: 10px; margin-bottom: 22px; }
+  .m-logo { width: 38px; height: 38px; border-radius: 12px; background: var(--accent);
+            color: var(--accent-ink); display: grid; place-items: center; font-size: 20px; }
+  .m-h1 { font-size: 22px; font-weight: 700; letter-spacing: 0.2px; }
+
+  .m-composer { display: flex; gap: 8px; margin-bottom: 14px; }
+  .m-input { flex: 1; padding: 12px 14px; color: var(--muted); background: var(--card);
+             border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); font-size: 15px; }
+  .m-btn { border-radius: var(--radius); padding: 12px 18px; font-size: 15px; }
+  .m-btn-accent { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+
+  .m-chips { display: flex; gap: 8px; margin-bottom: 16px; }
+  .m-chip { font-size: 13px; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--line);
+            background: var(--card); color: var(--muted); }
+  .m-chip.is-active { background: var(--ink); border-color: var(--ink); color: var(--bg); font-weight: 600; }
+
+  /* ---- the NEW panel — this block IS the proposed CSS (tokens only) ---- */
+  .m-progress { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
+                gap: 14px; background: var(--card); border: 1px solid var(--line);
+                border-radius: var(--radius); box-shadow: var(--shadow);
+                padding: 14px 16px; margin-bottom: 16px; }
+  .m-ring { width: 72px; height: 72px; border-radius: 50%; flex: none;
+            background: conic-gradient(var(--accent) var(--pct, 0%), var(--line) 0);
+            display: grid; place-items: center; }
+  .m-ring-inner { width: 56px; height: 56px; border-radius: 50%; background: var(--card);
+                  display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .m-ring-pct { font-size: 15px; font-weight: 700; line-height: 1.15; }
+  .m-ring-cap { font-size: 11px; color: var(--muted); line-height: 1.15; }
+  .m-btn-clear { background: var(--card); border: 1px solid var(--line); color: var(--ink); box-shadow: var(--shadow); }
+  .m-btn-clear.is-disabled { opacity: 0.45; }
+
+  .annot { color: var(--danger); font-size: 12px; font-style: italic; margin: 0 0 6px 2px; }
+
+  .m-task { display: flex; align-items: center; gap: 12px; background: var(--card);
+            border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow);
+            padding: 12px 14px; margin-bottom: 8px; }
+  .m-task input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--accent); margin: 0; }
+  .m-title { flex: 1; font-size: 15px; }
+  .m-task.is-done .m-title { color: var(--muted); text-decoration: line-through; }
+  .m-x { color: var(--muted); font-size: 16px; padding: 4px 6px; }
+
+  .m-empty { color: var(--muted); text-align: center; padding: 28px 0; font-size: 15px; }
+  .m-footer { margin-top: 18px; color: var(--muted); font-size: 13px; }
+
+  /* ---------- question cards ---------- */
+  .q-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(360px, 100%), 1fr)); gap: 16px; }
+  .q-card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+            box-shadow: var(--shadow); padding: 16px 16px 14px; }
+  .q-card h3 { margin: 0 0 3px; font-size: 14.5px; }
+  .q-why { color: var(--muted); font-size: 12.5px; margin: 0 0 12px; line-height: 1.45; }
+  .opt { display: flex; align-items: baseline; gap: 9px; border: 1px solid var(--line);
+         border-radius: 10px; padding: 9px 11px; margin: 7px 0; font-size: 13.5px; line-height: 1.45; }
+  .opt .key { color: var(--muted); font-weight: 650; flex: none; }
+  .opt.rec { border-color: var(--accent); background: rgba(240, 140, 0, 0.08); }
+  .opt.rec .key { color: var(--accent); }
+  .badge { flex: none; margin-left: auto; align-self: center; background: var(--accent);
+           color: var(--accent-ink); font-size: 10px; font-weight: 700; letter-spacing: 0.5px;
+           padding: 3px 8px; border-radius: 999px; text-transform: uppercase; }
+  .q-rat { font-size: 12.5px; color: var(--muted); margin: 10px 2px 0; line-height: 1.5; }
+  .q-rat b { color: var(--ink); }
+
+  /* ---------- AC checklist ---------- */
+  .ac-list { list-style: none; margin: 12px 0 0; padding: 0; display: grid;
+             grid-template-columns: repeat(auto-fit, minmax(min(480px, 100%), 1fr)); gap: 8px 18px; }
+  .ac-list li { display: flex; gap: 10px; align-items: baseline; background: var(--card);
+                border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px;
+                font-size: 13px; line-height: 1.5; }
+  .ac-box { flex: none; width: 15px; height: 15px; border: 1.5px solid var(--muted);
+            border-radius: 4px; transform: translateY(2px); }
+  .ac-id { font-weight: 700; }
+
+  .foot { margin-top: 44px; color: var(--muted); font-size: 12.5px; border-top: 1px solid var(--line);
+          padding-top: 14px; line-height: 1.6; }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header class="page-head">
+    <div class="page-logo">⚡</div>
+    <div>
+      <h1>Tasklight — progress panel <span class="thin">· plan review</span></h1>
+      <p class="meta">run 20260822-001811-progress-panel · plan gate · target: demo-app (vanilla HTML/CSS/JS, no build) · all colors/radii/shadows below are the app's real tokens from <code>style.css</code></p>
+    </div>
+  </header>
+
+  <!-- (a) interpretation -->
+  <section>
+    <h2><span class="tick"></span>Interpretation of the wireframe</h2>
+    <div class="prose">
+      The sketch adds <strong>one new region</strong> to Tasklight: a progress card between the
+      existing filter chips and the task list. It holds a <strong>completion ring</strong> — done ÷ all
+      tasks (ignoring the active filter), shown as an integer percentage with the word
+      &ldquo;done&rdquo; beneath it — and a <strong>&ldquo;Clear done ✕&rdquo;</strong> button that bulk-removes completed
+      tasks immediately, with no confirmation. A 7-day bar chart is drawn but question-marked
+      twice by the sketch's own author; the app stores no history, so it is the only element that
+      would force a schema change — <strong>Q1 below recommends cutting it</strong>. The whole card hides
+      when there are no tasks at all, and the crossed-out settings gear is out of scope. Everything
+      else in the frame is the existing app redrawn as context. The card is built from the app's own
+      tokens — card surface, hairline border, 14px radius, soft shadow, accent-orange ring — so it
+      lands native and a little playful, per the sketch note &ldquo;match the app's look (use its tokens!)&rdquo;.
+    </div>
+  </section>
+
+  <!-- (b) mockup in context -->
+  <section>
+    <h2><span class="tick"></span>Mockup — the panel in context</h2>
+    <p class="sub">Static frames, non-interactive, desktop app column (560px). The panel block below is styled with the exact proposed CSS. If Q1's cut is overridden, the chart would slot between ring and button; nothing else moves.</p>
+
+    <figure class="frame frame-hero">
+      <div class="m-app">
+        <div class="m-header"><div class="m-logo">⚡</div><div class="m-h1">Tasklight</div></div>
+        <div class="m-composer"><div class="m-input">Add a task…</div><div class="m-btn m-btn-accent">Add</div></div>
+        <div class="m-chips"><span class="m-chip is-active">All</span><span class="m-chip">Active</span><span class="m-chip">Done</span></div>
+        <div class="annot">NEW ↓ — the only region added</div>
+        <div class="m-progress">
+          <div class="m-ring" style="--pct: 67%"><div class="m-ring-inner"><span class="m-ring-pct">67%</span><span class="m-ring-cap">done</span></div></div>
+          <div class="m-btn m-btn-clear">Clear done ✕</div>
+        </div>
+        <div class="m-task is-done"><input type="checkbox" checked><span class="m-title">Buy milk</span><span class="m-x">✕</span></div>
+        <div class="m-task is-done"><input type="checkbox" checked><span class="m-title">Walk dog</span><span class="m-x">✕</span></div>
+        <div class="m-task"><input type="checkbox"><span class="m-title">Ship the repo</span><span class="m-x">✕</span></div>
+        <div class="m-footer">3 tasks</div>
+      </div>
+      <figcaption><b>Populated — 2 of 3 done.</b> Ring reads 67% (nearest-integer, Q3) with real text inside; &ldquo;Clear done ✕&rdquo; enabled, ✕ glyph matching the row-delete glyph. Panel sits between the chips and the list, styled like a <code>.task</code> card.</figcaption>
+    </figure>
+
+    <div class="frames-row">
+      <figure class="frame">
+        <div class="m-app">
+          <div class="m-chips"><span class="m-chip is-active">All</span><span class="m-chip">Active</span><span class="m-chip">Done</span></div>
+          <div class="m-progress">
+            <div class="m-ring" style="--pct: 0%"><div class="m-ring-inner"><span class="m-ring-pct">0%</span><span class="m-ring-cap">done</span></div></div>
+            <div class="m-btn m-btn-clear is-disabled">Clear done ✕</div>
+          </div>
+          <div class="m-task"><input type="checkbox"><span class="m-title">Walk dog</span><span class="m-x">✕</span></div>
+          <div class="m-task"><input type="checkbox"><span class="m-title">Ship the repo</span><span class="m-x">✕</span></div>
+          <div class="m-footer">2 tasks</div>
+        </div>
+        <figcaption><b>Nothing done yet.</b> Ring at 0%, &ldquo;Clear done ✕&rdquo; disabled and dimmed (Q4) — visible, stable layout, no dead click.</figcaption>
+      </figure>
+
+      <figure class="frame">
+        <div class="m-app">
+          <div class="m-chips"><span class="m-chip is-active">All</span><span class="m-chip">Active</span><span class="m-chip">Done</span></div>
+          <div class="m-empty">Nothing here yet — add your first task above.</div>
+          <div class="m-footer">0 tasks</div>
+        </div>
+        <figcaption><b>No tasks at all.</b> The whole card is hidden (same <code>hidden</code> pattern as the empty state); existing empty-state copy untouched.</figcaption>
+      </figure>
+
+      <figure class="frame frame-dark">
+        <div class="m-app m-narrow">
+          <div class="m-chips"><span class="m-chip is-active">All</span><span class="m-chip">Active</span><span class="m-chip">Done</span></div>
+          <div class="m-progress">
+            <div class="m-ring" style="--pct: 67%"><div class="m-ring-inner"><span class="m-ring-pct">67%</span><span class="m-ring-cap">done</span></div></div>
+            <div class="m-btn m-btn-clear">Clear done ✕</div>
+          </div>
+          <div class="m-task is-done"><input type="checkbox" checked><span class="m-title">Buy milk</span><span class="m-x">✕</span></div>
+          <div class="m-task is-done"><input type="checkbox" checked><span class="m-title">Walk dog</span><span class="m-x">✕</span></div>
+          <div class="m-task"><input type="checkbox"><span class="m-title">Ship the repo</span><span class="m-x">✕</span></div>
+          <div class="m-footer">3 tasks</div>
+        </div>
+        <figcaption><b>Dark · 375px viewport.</b> Token values straight from the app's <code>prefers-color-scheme</code> block — no forked styles. Ring (72px) + button fit the 345px column with room to spare; <code>flex-wrap</code> is a safety net only.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- (c) open questions -->
+  <section>
+    <h2><span class="tick"></span>Open questions — four calls to make</h2>
+    <p class="sub">Recommended option highlighted on each card. Same content as <code>questions.md</code>; <code>decisions.default.md</code> adopts the highlighted answers verbatim on an <code>--auto</code> run.</p>
+    <div class="q-grid">
+
+      <div class="q-card">
+        <h3>Q1 · Ship the 7-day bar chart at all?</h3>
+        <p class="q-why">The only element needing a storage schema change plus <code>?seed=</code> work; the sketch flags it <code>[?]</code> twice.</p>
+        <div class="opt rec"><span class="key">a</span><span>Cut it — ship ring + &ldquo;Clear done ✕&rdquo; only</span><span class="badge">Recommended</span></div>
+        <div class="opt"><span class="key">b</span><span>Add completion timestamps now; chart fills in as history accrues</span></div>
+        <div class="opt"><span class="key">c</span><span>Defer the chart but start recording timestamps now</span></div>
+        <p class="q-rat"><b>Why:</b> the sketch doubts it twice, it forces schema + seed-hook changes, and it would render near-empty for its first week. Cut cleanly; revisit with real demand.</p>
+      </div>
+
+      <div class="q-card">
+        <h3>Q2 · If the chart ships, what does each bar measure?</h3>
+        <p class="q-why">Determines schema and test fixtures. Moot under Q1&nbsp;(a).</p>
+        <div class="opt rec"><span class="key">a</span><span>Count of tasks completed per calendar day</span><span class="badge">Recommended</span></div>
+        <div class="opt"><span class="key">b</span><span>End-of-day completion % snapshot</span></div>
+        <p class="q-rat"><b>Why:</b> only applies if Q1's cut is overridden — then one <code>completedAt</code> timestamp per task is the smallest honest schema and is directly seedable.</p>
+      </div>
+
+      <div class="q-card">
+        <h3>Q3 · Percent rounding</h3>
+        <p class="q-why">This is the exact string the verify stage will screenshot.</p>
+        <div class="opt rec"><span class="key">a</span><span>Nearest integer — 2/3 → &ldquo;67%&rdquo;</span><span class="badge">Recommended</span></div>
+        <div class="opt"><span class="key">b</span><span>Floor — 2/3 → &ldquo;66%&rdquo;</span></div>
+        <div class="opt"><span class="key">c</span><span>One decimal — &ldquo;66.7%&rdquo;</span></div>
+        <p class="q-rat"><b>Why:</b> matches the sketch's integer &ldquo;68%&rdquo; and AC3/AC4 exactly as written.</p>
+      </div>
+
+      <div class="q-card">
+        <h3>Q4 · &ldquo;Clear done ✕&rdquo; when zero tasks are completed</h3>
+        <p class="q-why">Affects keyboard/AT behavior and edge-case tests.</p>
+        <div class="opt rec"><span class="key">a</span><span>Disabled until ≥1 task is done</span><span class="badge">Recommended</span></div>
+        <div class="opt"><span class="key">b</span><span>Hidden</span></div>
+        <div class="opt"><span class="key">c</span><span>Enabled no-op</span></div>
+        <p class="q-rat"><b>Why:</b> disabled keeps layout stable and the affordance discoverable; a silent no-op confuses assistive tech, hiding shifts the row. After clearing, focus moves to the composer input.</p>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- (d) acceptance criteria -->
+  <section>
+    <h2><span class="tick"></span>Acceptance criteria</h2>
+    <p class="sub">Seeded via the documented <code>?seed=</code> hook, screenshots via <code>tools/screenshot.sh</code>. The bar chart has no ACs (cut per Q1).</p>
+    <ul class="ac-list">
+      <li><span class="ac-box"></span><span><span class="ac-id">AC1</span> — seeded 3 tasks (2 done, 1 active): the progress card renders between the filter chips and the task list</span></li>
+      <li><span class="ac-box"></span><span><span class="ac-id">AC2</span> — seeded 0 tasks: no progress panel appears anywhere on the page</span></li>
+      <li><span class="ac-box"></span><span><span class="ac-id">AC3</span> — 2 of 3 done: ring shows &ldquo;67%&rdquo; and the label &ldquo;done&rdquo;</span></li>
+      <li><span class="ac-box"></span><span><span class="ac-id">AC4</span> — 0 of 2 done → &ldquo;0%&rdquo;; 3 of 3 done → &ldquo;100%&rdquo;</span></li>
+      <li><span class="ac-box"></span><span><span class="ac-id">AC5</span> — filter &ldquo;Done&rdquo; active, 1 of 2 done: ring still shows &ldquo;50%&rdquo; (ignores the filter)</span></li>
+      <li><span class="ac-box"></span><span><span class="ac-id">AC6</span> — &ldquo;Clear done ✕&rdquo; with 2 done + 1 active removes exactly the 2 done rows, no confirmation; footer reads &ldquo;1 task&rdquo;</span></li>
+      <li><span class="ac-box"></span><span><span class="ac-id">AC7</span> — after AC6, reloading still shows only the 1 remaining task (persisted)</span></li>
+      <li><span class="ac-box"></span><span><span class="ac-id">AC8</span> — clearing when all tasks are done empties the list, hides the panel, shows the existing empty-state text</span></li>
+      <li><span class="ac-box"></span><span><span class="ac-id">AC9</span> — toggling a checkbox updates the ring in place without reload (67% → 33%)</span></li>
+      <li><span class="ac-box"></span><span><span class="ac-id">AC10</span> — &ldquo;Clear done ✕&rdquo; is Tab-reachable and activates with Enter</span></li>
+      <li><span class="ac-box"></span><span><span class="ac-id">AC11</span> — at 375px wide and in dark scheme: no horizontal overflow, app card styling (light + dark screenshots)</span></li>
+    </ul>
+  </section>
+
+  <div class="foot">
+    Companion files in this run directory: <code>plan.md</code> (implementation plan — 3 files touched, no schema change) ·
+    <code>questions.md</code> (printed at the gate) · <code>decisions.default.md</code> (adopted verbatim on <code>--auto</code>).
+    This page is self-contained and renders from <code>file://</code>.
+  </div>
+</div>
+</body>
+</html>
